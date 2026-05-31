@@ -17,6 +17,10 @@ import {
 } from "@/lib/content";
 import type { ChatMessage } from "@/types";
 
+function createMessageId(prefix: string) {
+  return `${prefix}-${crypto.randomUUID()}`;
+}
+
 function MessageBubble({ message }: { message: ChatMessage }) {
   const isUser = message.role === "user";
 
@@ -74,7 +78,7 @@ export function AgentChat({ className = "" }: { className?: string }) {
     if (!trimmed || isThinking) return;
 
     const userMsg: ChatMessage = {
-      id: `u-${Date.now()}`,
+      id: createMessageId("user"),
       role: "user",
       content: trimmed,
     };
@@ -86,7 +90,7 @@ export function AgentChat({ className = "" }: { className?: string }) {
       setMessages((prev) => [
         ...prev,
         {
-          id: `a-${Date.now()}`,
+          id: createMessageId("assistant"),
           role: "assistant",
           content: chatMockReply,
         },
@@ -243,7 +247,7 @@ export function AgentChat({ className = "" }: { className?: string }) {
               </button>
             </div>
             <p className="mt-2 text-center text-[10px] text-white/30">
-              Unify can draft posts, schedule across Reddit & X, and coordinate team accounts.
+              Unify can draft posts, shape campaign angles, and coordinate team-ready copy.
             </p>
           </form>
         </div>

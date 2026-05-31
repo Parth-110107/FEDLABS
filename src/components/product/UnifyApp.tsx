@@ -1,21 +1,16 @@
 "use client";
 
-import { UnifyAvatar, UnifyLogo } from "@/components/brand/UnifyLogo";
+import { UnifyLogo } from "@/components/brand/UnifyLogo";
+import { ChatComposer } from "./ChatComposer";
+import { ChatConversation } from "./ChatConversation";
+import { ChatSidebar } from "./ChatSidebar";
 import {
-  ArrowUp,
   CaretDown,
-  CaretRight,
   Circle,
-  Pulse,
-  UsersThree,
   LinkedinLogo,
-  MagnifyingGlass,
-  NotePencil,
   Plus,
   RedditLogo,
   SidebarSimple,
-  SquaresFour,
-  UserCircle,
   XLogo,
 } from "@phosphor-icons/react";
 import { useEffect, useId, useRef, useState } from "react";
@@ -52,13 +47,6 @@ const agents: { id: Agent; label: string }[] = [
   { id: "engage", label: "Engage agent" },
 ];
 
-const workspaceNav: { id: SidebarView; label: string; icon: typeof SquaresFour }[] = [
-  { id: "channels", label: "Channels", icon: SquaresFour },
-  { id: "accounts", label: "Connected accounts", icon: UserCircle },
-  { id: "team", label: "Team members", icon: UsersThree },
-  { id: "runs", label: "Active runs", icon: Pulse },
-];
-
 const runStatusStyle: Record<string, string> = {
   Running: "bg-emerald-500/15 text-emerald-400",
   Scheduled: "bg-white/[0.08] text-white/55",
@@ -86,80 +74,22 @@ function PlatformIcon({ platform }: { platform: Channel }) {
   return <Icon weight="fill" size={16} className="shrink-0 text-white/70" />;
 }
 
-function AssistantMessage({ content }: { content: string }) {
-  return (
-    <div className="min-w-0 flex-1 text-[15px] leading-relaxed text-white/88">
-      {content.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
-        part.startsWith("**") && part.endsWith("**") ? (
-          <strong key={i} className="font-semibold text-white">
-            {part.slice(2, -2)}
-          </strong>
-        ) : (
-          <span key={i} className="whitespace-pre-wrap">
-            {part}
-          </span>
-        )
-      )}
-    </div>
-  );
+function createMessageId(prefix: string) {
+  return `${prefix}-${crypto.randomUUID()}`;
 }
 
-type ComposerProps = {
-  input: string;
-  setInput: (v: string) => void;
-  onSubmit: (e: React.FormEvent) => void;
-  onKeyDown: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
-  disabled: boolean;
-  inputRef?: React.RefObject<HTMLTextAreaElement | null>;
-};
-
-function Composer({
-  input,
-  setInput,
-  onSubmit,
-  onKeyDown,
-  disabled,
-  inputRef,
-}: ComposerProps) {
-  return (
-    <form onSubmit={onSubmit} className="mx-auto w-full max-w-3xl">
-      <div className="unify-composer flex items-end gap-2 rounded-full px-2 py-2">
-        <button
-          type="button"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/45 transition-colors hover:bg-white/[0.08] hover:text-white/75"
-          aria-label="Add attachment"
-        >
-          <Plus weight="bold" size={18} />
-        </button>
-        <textarea
-          ref={inputRef}
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={onKeyDown}
-          rows={1}
-          placeholder="Message your marketing agent…"
-          className="max-h-32 min-h-[36px] flex-1 resize-none bg-transparent py-1.5 text-[15px] text-white placeholder:text-white/40 focus:outline-none"
-        />
-        <button
-          type="submit"
-          disabled={disabled}
-          className="unify-send-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-opacity enabled:hover:opacity-90"
-          aria-label="Send message"
-        >
-          <ArrowUp weight="bold" size={18} />
-        </button>
-      </div>
-      <p className="mt-2 text-center text-[11px] text-white/30">
-        Preview · Unify can make mistakes. Verify posts before publishing.
-      </p>
-    </form>
+function createThreadMessages() {
+  return Object.fromEntries(
+    chatThreads.map((thread) => [thread.id, thread.messages])
   );
 }
 
 export function UnifyApp({ className = "" }: { className?: string }) {
   const [view, setView] = useState<SidebarView>("chat");
+  const [threads, setThreads] = useState(chatThreads);
   const [activeThread, setActiveThread] = useState(chatThreads[0].id);
-  const [messages, setMessages] = useState<ChatMessage[]>(chatSeedMessages);
+  const [messagesByThread, setMessagesByThread] =
+    useState<Record<string, ChatMessage[]>>(createThreadMessages);
   const [input, setInput] = useState("");
   const [isThinking, setIsThinking] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -170,6 +100,7 @@ export function UnifyApp({ className = "" }: { className?: string }) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const modelMenuRef = useRef<HTMLDivElement>(null);
   const modelMenuId = useId();
+  const messages = messagesByThread[activeThread] ?? chatSeedMessages;
 
   const hasUserMessages = messages.some((m) => m.role === "user");
   const showEmptyHero = view === "chat" && !hasUserMessages && !isThinking;
@@ -204,20 +135,31 @@ export function UnifyApp({ className = "" }: { className?: string }) {
   const sendMessage = (text: string) => {
     const trimmed = text.trim();
     if (!trimmed || isThinking) return;
+    const threadId = activeThread;
     setView("chat");
 
-    setMessages((prev) => [
+    setMessagesByThread((prev) => ({
       ...prev,
-      { id: `u-${Date.now()}`, role: "user", content: trimmed },
-    ]);
+      [threadId]: [
+        ...(prev[threadId] ?? chatSeedMessages),
+        { id: createMessageId("user"), role: "user", content: trimmed },
+      ],
+    }));
     setInput("");
     setIsThinking(true);
 
     window.setTimeout(() => {
-      setMessages((prev) => [
+      setMessagesByThread((prev) => ({
         ...prev,
-        { id: `a-${Date.now()}`, role: "assistant", content: chatMockReply },
-      ]);
+        [threadId]: [
+          ...(prev[threadId] ?? chatSeedMessages),
+          {
+            id: createMessageId("assistant"),
+            role: "assistant",
+            content: chatMockReply,
+          },
+        ],
+      }));
       setIsThinking(false);
     }, 1200);
   };
@@ -240,113 +182,42 @@ export function UnifyApp({ className = "" }: { className?: string }) {
   };
 
   const newChat = () => {
-    setMessages(chatSeedMessages);
+    const threadId = createMessageId("thread");
+    setThreads((prev) => [
+      {
+        id: threadId,
+        title: "New chat",
+        preview: "Start a fresh campaign conversation.",
+        messages: chatSeedMessages,
+      },
+      ...prev,
+    ]);
+    setMessagesByThread((prev) => ({
+      ...prev,
+      [threadId]: chatSeedMessages,
+    }));
+    setActiveThread(threadId);
     setView("chat");
     setInput("");
     window.setTimeout(() => inputRef.current?.focus(), 0);
   };
 
   const activeThreadTitle =
-    chatThreads.find((t) => t.id === activeThread)?.title ?? "New chat";
+    threads.find((t) => t.id === activeThread)?.title ?? "New chat";
 
   return (
     <div
       className={`unify-app-shell flex h-[min(680px,78vh)] overflow-hidden rounded-2xl border bg-black ${className}`}
     >
       {/* Sidebar - solid, no hero bg */}
-      <aside
-        className={`unify-sidebar flex shrink-0 flex-col transition-[width] duration-200 ${
-          sidebarOpen ? "w-[260px] border-r" : "w-0 overflow-hidden border-r-0"
-        }`}
-      >
-        <div className="flex items-center gap-2 border-b border-white/[0.06] px-3 py-3">
-          <UnifyLogo size={26} showWordmark className="min-w-0 flex-1" />
-        </div>
-
-        <div className="space-y-0.5 px-2 py-2">
-          <button
-            type="button"
-            onClick={newChat}
-            className="flex w-full items-center gap-2.5 rounded-lg border border-white/10 bg-white/[0.06] px-3 py-2.5 text-sm font-medium text-white transition-colors hover:bg-white/[0.1]"
-          >
-            <NotePencil weight="fill" size={17} className="text-white/70" />
-            New chat
-          </button>
-          <button
-            type="button"
-            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-white/50 transition-colors hover:bg-white/[0.05] hover:text-white/75"
-          >
-            <MagnifyingGlass weight="fill" size={17} className="text-white/40" />
-            Search chats
-          </button>
-        </div>
-
-        <div
-          className="min-h-0 flex-1 overflow-y-auto px-2 pb-2"
-          data-lenis-prevent
-        >
-          <p className="px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-white/30">
-            Recent
-          </p>
-          <ul className="space-y-0.5">
-            {chatThreads.map((thread) => (
-              <li key={thread.id}>
-                <button
-                  type="button"
-                  onClick={() => openChat(thread.id)}
-                  className={`w-full rounded-lg px-3 py-2 text-left text-sm transition-colors ${
-                    view === "chat" && activeThread === thread.id
-                      ? "unify-nav-active text-white"
-                      : "text-white/55 hover:bg-white/[0.05]"
-                  }`}
-                >
-                  <span className="block truncate font-medium">{thread.title}</span>
-                  <span className="mt-0.5 block truncate text-[11px] text-white/35">
-                    {thread.preview}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-
-          <div className="my-3 border-t border-white/[0.06]" />
-
-          <p className="px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-white/30">
-            Workspace
-          </p>
-          <ul className="space-y-0.5">
-            {workspaceNav.map((item) => {
-              const Icon = item.icon;
-              return (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    onClick={() => setView(item.id)}
-                    className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors ${
-                      view === item.id
-                        ? "unify-nav-active text-white"
-                        : "text-white/55 hover:bg-white/[0.05] hover:text-white/75"
-                    }`}
-                  >
-                    <Icon weight="fill" size={17} className="shrink-0 text-white/40" />
-                    <span className="truncate">{item.label}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-
-        <div className="border-t border-white/[0.06] p-3">
-          <button
-            type="button"
-            className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-2 text-left text-sm text-white/65 transition-colors hover:bg-white/[0.05]"
-          >
-            <span className="truncate font-medium">Acme Startup</span>
-            <CaretDown weight="fill" size={14} className="shrink-0 text-white/35" />
-          </button>
-        </div>
-      </aside>
+      <ChatSidebar
+        sidebarOpen={sidebarOpen}
+        activeThreadId={activeThread}
+        threads={threads}
+        view={view}
+        onNewChat={newChat}
+        onSelectThread={openChat}
+      />
 
       {/* Main - hero bg image layer only here */}
       <div className="relative flex min-w-0 flex-1 flex-col">
@@ -429,77 +300,16 @@ export function UnifyApp({ className = "" }: { className?: string }) {
         {/* Chat */}
         {view === "chat" && (
           <div className="relative z-10 flex min-h-0 flex-1 flex-col">
-            <div
-              ref={scrollRef}
-              className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8"
-              data-lenis-prevent
-            >
-              {showEmptyHero ? (
-                <div className="mx-auto flex max-w-2xl flex-col items-center pt-[6vh] sm:pt-[10vh]">
-                  <UnifyLogo size={52} />
-                  <h2 className="mt-5 text-center text-2xl font-semibold text-white sm:text-[28px]">
-                    Ship your next campaign
-                  </h2>
-                  <p className="mt-2 max-w-md text-center text-sm leading-relaxed text-white/50">
-                    Draft Reddit posts, plan X threads, and schedule across your
-                    team - all from one conversation.
-                  </p>
-                  <div className="unify-prompt-card mt-8 w-full overflow-hidden rounded-2xl">
-                    <p className="border-b border-white/[0.08] px-4 py-2.5 text-[10px] font-semibold uppercase tracking-wider text-white/40">
-                      Try asking
-                    </p>
-                    <ul className="divide-y divide-white/[0.06]">
-                      {chatSuggestedPrompts.map((prompt) => (
-                        <li key={prompt}>
-                          <button
-                            type="button"
-                            onClick={() => sendMessage(prompt)}
-                            className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm text-white/70 transition-colors hover:bg-white/[0.05] hover:text-white"
-                          >
-                            <span>{prompt}</span>
-                            <CaretRight
-                              weight="fill"
-                              size={14}
-                              className="shrink-0 text-white/25"
-                            />
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              ) : (
-                <div className="mx-auto flex max-w-3xl flex-col gap-7">
-                  {messages.map((msg) =>
-                    msg.role === "user" ? (
-                      <div key={msg.id} className="flex justify-end">
-                        <div className="max-w-[85%] rounded-3xl bg-[#2f2f2f] px-4 py-3 text-[15px] leading-relaxed text-white sm:max-w-[72%]">
-                          {msg.content}
-                        </div>
-                      </div>
-                    ) : (
-                      <div key={msg.id} className="flex gap-3 sm:gap-4">
-                        <UnifyAvatar size={32} />
-                        <AssistantMessage content={msg.content} />
-                      </div>
-                    )
-                  )}
-                  {isThinking && (
-                    <div className="flex gap-3 sm:gap-4">
-                      <UnifyAvatar size={32} />
-                      <div className="flex items-center gap-1.5 pt-2">
-                        <span className="h-2 w-2 animate-bounce rounded-full bg-white/35 [animation-delay:0ms]" />
-                        <span className="h-2 w-2 animate-bounce rounded-full bg-white/35 [animation-delay:150ms]" />
-                        <span className="h-2 w-2 animate-bounce rounded-full bg-white/35 [animation-delay:300ms]" />
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+            <ChatConversation
+              messages={messages}
+              isThinking={isThinking}
+              scrollRef={scrollRef}
+              suggestedPrompts={chatSuggestedPrompts}
+              onSelectPrompt={sendMessage}
+            />
 
             <div className="relative z-10 shrink-0 border-t border-white/[0.08] bg-black/55 px-4 pb-4 pt-3 backdrop-blur-md sm:px-8">
-              <Composer
+              <ChatComposer
                 input={input}
                 setInput={setInput}
                 onSubmit={handleSubmit}

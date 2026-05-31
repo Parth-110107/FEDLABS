@@ -76,6 +76,7 @@ export type ChatThread = {
   id: string;
   title: string;
   preview: string;
+  messages: ChatMessage[];
 };
 
 export type TeamMemberRole = "admin" | "member";
