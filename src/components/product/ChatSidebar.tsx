@@ -7,6 +7,7 @@ import {
 } from "@phosphor-icons/react";
 import { UnifyLogo } from "@/components/brand/UnifyLogo";
 import type { ChatThread } from "@/types";
+import { useMemo, useState } from "react";
 
 type SidebarView = "chat" | "channels" | "accounts" | "team" | "runs";
 
@@ -27,6 +28,16 @@ export function ChatSidebar({
   onNewChat,
   onSelectThread,
 }: ChatSidebarProps) {
+  const [searchQuery, setSearchQuery] = useState("");
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredThreads = useMemo(() => {
+    if (!normalizedQuery) return threads;
+
+    return threads.filter((thread) =>
+      `${thread.title} ${thread.preview}`.toLowerCase().includes(normalizedQuery)
+    );
+  }, [normalizedQuery, threads]);
+
   return (
     <aside
       className={`unify-sidebar flex shrink-0 flex-col transition-[width] duration-200 ${
@@ -46,39 +57,48 @@ export function ChatSidebar({
           <NotePencil weight="fill" size={17} className="text-white/70" />
           New chat
         </button>
-        <button
-          type="button"
-          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-white/50 transition-colors hover:bg-white/[0.05] hover:text-white/75"
-        >
+        <label className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-white/50 transition-colors focus-within:bg-white/[0.05] focus-within:text-white/75">
           <MagnifyingGlass weight="fill" size={17} className="text-white/40" />
-          Search chats
-        </button>
+          <span className="sr-only">Search chats</span>
+          <input
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Search chats"
+            className="min-w-0 flex-1 bg-transparent text-sm text-white/75 placeholder:text-white/45 focus:outline-none"
+          />
+        </label>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2" data-lenis-prevent>
         <p className="px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-white/30">
           Recent
         </p>
-        <ul className="space-y-0.5">
-          {threads.map((thread) => (
-            <li key={thread.id}>
-              <button
-                type="button"
-                onClick={() => onSelectThread(thread.id)}
-                className={`w-full rounded-lg px-3 py-2 text-left text-sm transition-colors ${
-                  view === "chat" && activeThreadId === thread.id
-                    ? "unify-nav-active text-white"
-                    : "text-white/55 hover:bg-white/[0.05]"
-                }`}
-              >
-                <span className="block truncate font-medium">{thread.title}</span>
-                <span className="mt-0.5 block truncate text-[11px] text-white/35">
-                  {thread.preview}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        {filteredThreads.length > 0 ? (
+          <ul className="space-y-0.5">
+            {filteredThreads.map((thread) => (
+              <li key={thread.id}>
+                <button
+                  type="button"
+                  onClick={() => onSelectThread(thread.id)}
+                  className={`w-full rounded-lg px-3 py-2 text-left text-sm transition-colors ${
+                    view === "chat" && activeThreadId === thread.id
+                      ? "unify-nav-active text-white"
+                      : "text-white/55 hover:bg-white/[0.05]"
+                  }`}
+                >
+                  <span className="block truncate font-medium">{thread.title}</span>
+                  <span className="mt-0.5 block truncate text-[11px] text-white/35">
+                    {thread.preview}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="rounded-lg px-3 py-3 text-sm text-white/35">
+            No chats found.
+          </p>
+        )}
 
         <div className="my-3 border-t border-white/[0.06]" />
 

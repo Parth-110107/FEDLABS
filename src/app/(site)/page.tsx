@@ -1,7 +1,6 @@
 import { Hero } from "@/components/sections/Hero";
 import { Positioning } from "@/components/sections/Positioning";
 import { UnifyShowcase } from "@/components/sections/UnifyShowcase";
-import { ChatSection } from "@/components/sections/ChatSection";
 import { Products } from "@/components/sections/Products";
 import { Features } from "@/components/sections/Features";
 import { Moats } from "@/components/sections/Moats";
@@ -13,7 +12,6 @@ export default function Home() {
       <Hero />
       <Positioning />
       <UnifyShowcase />
-      <ChatSection />
       <Products />
       <Features />
       <Moats />

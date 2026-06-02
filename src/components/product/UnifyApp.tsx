@@ -5,7 +5,6 @@ import { ChatComposer } from "./ChatComposer";
 import { ChatConversation } from "./ChatConversation";
 import { ChatSidebar } from "./ChatSidebar";
 import {
-  CaretDown,
   Circle,
   LinkedinLogo,
   Plus,
@@ -13,7 +12,7 @@ import {
   SidebarSimple,
   XLogo,
 } from "@phosphor-icons/react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   agentRuns,
   chatMockReply,
@@ -53,13 +52,6 @@ const runStatusStyle: Record<string, string> = {
   Draft: "bg-white/[0.08] text-white/50",
 };
 
-const viewTitles: Record<Exclude<SidebarView, "chat">, string> = {
-  channels: "Channels",
-  accounts: "Connected accounts",
-  team: "Team members",
-  runs: "Active runs",
-};
-
 function memberInitials(name: string) {
   return name
     .split(" ")
@@ -84,7 +76,15 @@ function createThreadMessages() {
   );
 }
 
-export function UnifyApp({ className = "" }: { className?: string }) {
+type UnifyAppProps = {
+  className?: string;
+  heightClassName?: string;
+};
+
+export function UnifyApp({
+  className = "",
+  heightClassName = "h-[min(680px,78vh)]",
+}: UnifyAppProps) {
   const [view, setView] = useState<SidebarView>("chat");
   const [threads, setThreads] = useState(chatThreads);
   const [activeThread, setActiveThread] = useState(chatThreads[0].id);
@@ -95,11 +95,8 @@ export function UnifyApp({ className = "" }: { className?: string }) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [channel, setChannel] = useState<Channel>("reddit");
   const [agent, setAgent] = useState<Agent>("growth");
-  const [modelOpen, setModelOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const modelMenuRef = useRef<HTMLDivElement>(null);
-  const modelMenuId = useId();
   const messages = messagesByThread[activeThread] ?? chatSeedMessages;
 
   const hasUserMessages = messages.some((m) => m.role === "user");
@@ -117,20 +114,6 @@ export function UnifyApp({ className = "" }: { className?: string }) {
       behavior: "smooth",
     });
   }, [messages, isThinking, view]);
-
-  useEffect(() => {
-    if (!modelOpen) return;
-    const close = (e: MouseEvent) => {
-      if (
-        modelMenuRef.current &&
-        !modelMenuRef.current.contains(e.target as Node)
-      ) {
-        setModelOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [modelOpen]);
 
   const sendMessage = (text: string) => {
     const trimmed = text.trim();
@@ -207,7 +190,7 @@ export function UnifyApp({ className = "" }: { className?: string }) {
 
   return (
     <div
-      className={`unify-app-shell flex h-[min(680px,78vh)] overflow-hidden rounded-2xl border bg-black ${className}`}
+      className={`unify-app-shell flex overflow-hidden rounded-2xl border bg-black ${heightClassName} ${className}`}
     >
       {/* Sidebar - solid, no hero bg */}
       <ChatSidebar
@@ -233,57 +216,9 @@ export function UnifyApp({ className = "" }: { className?: string }) {
             <SidebarSimple weight="fill" size={18} />
           </button>
 
-          <div className="relative min-w-0" ref={modelMenuRef}>
-            <button
-              type="button"
-              aria-expanded={modelOpen}
-              aria-controls={modelMenuId}
-              onClick={() => setModelOpen((o) => !o)}
-              className="flex max-w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-white/[0.08] sm:text-[15px]"
-            >
-              <UnifyLogo size={20} />
-              <span className="truncate">
-                {view === "chat" ? "Unify" : viewTitles[view]}
-              </span>
-              <CaretDown
-                weight="fill"
-                size={14}
-                className={`shrink-0 text-white/40 transition-transform ${modelOpen ? "rotate-180" : ""}`}
-              />
-            </button>
-            {modelOpen && (
-              <div
-                id={modelMenuId}
-                className="absolute left-0 top-full z-30 mt-1 min-w-[220px] rounded-xl border border-white/10 bg-[#212121] py-1 shadow-2xl"
-              >
-                <button
-                  type="button"
-                  className="flex w-full items-center gap-2 px-3 py-2.5 text-sm text-white hover:bg-white/[0.06]"
-                  onClick={() => {
-                    setView("chat");
-                    setModelOpen(false);
-                  }}
-                >
-                  <UnifyLogo size={18} />
-                  Unify Marketing Agent
-                </button>
-                {agents.map((a) => (
-                  <button
-                    key={a.id}
-                    type="button"
-                    onClick={() => {
-                      setAgent(a.id);
-                      setModelOpen(false);
-                    }}
-                    className={`w-full px-3 py-2 text-left text-sm transition-colors hover:bg-white/[0.06] ${
-                      agent === a.id ? "text-white" : "text-white/50"
-                    }`}
-                  >
-                    {a.label}
-                  </button>
-                ))}
-              </div>
-            )}
+          <div className="flex min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-semibold text-white sm:text-[15px]">
+            <UnifyLogo size={20} />
+            <span className="truncate">Unify Chat</span>
           </div>
 
           {view === "chat" && !showEmptyHero && (

@@ -49,10 +49,10 @@ export function ChatConversation({
         data-lenis-prevent
       >
         {showEmptyHero ? (
-          <div className="mx-auto flex max-w-2xl flex-col items-center pt-[6vh] sm:pt-[10vh]">
+          <div className="mx-auto flex max-w-2xl flex-col items-center pt-[10vh] sm:pt-[14vh]">
             <UnifyAvatar size={52} />
             <h2 className="mt-5 text-center text-2xl font-semibold text-white sm:text-[28px]">
-              Ship your next campaign
+              How can I help with your campaign?
             </h2>
             <p className="mt-2 max-w-md text-center text-sm leading-relaxed text-white/50">
               Draft launch copy, plan campaign angles, and prepare team-ready

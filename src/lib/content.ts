@@ -43,7 +43,6 @@ export const flagshipProduct = {
 export const navLinks: NavLink[] = [
   { label: "About", href: "#about" },
   { label: "Unify", href: "#unify" },
-  { label: "Chat", href: "#chat" },
   { label: "Features", href: "#capabilities" },
   { label: "Contact", href: "#contact" },
 ];
@@ -397,7 +396,6 @@ export const socialLinks: SocialLink[] = [
 export const footerExploreLinks: NavLink[] = [
   { label: "About", href: "#about" },
   { label: "Unify", href: "#unify" },
-  { label: "Chat", href: "#chat" },
   { label: "Features", href: "#capabilities" },
   { label: "Contact", href: "#contact" },
 ];
