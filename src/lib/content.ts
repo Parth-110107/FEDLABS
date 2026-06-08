@@ -175,19 +175,79 @@ export const connectedAccounts: ConnectedAccount[] = [
 
 export const chatThreads: ChatThread[] = [
   {
-    id: "reddit-campaign",
-    title: "Reddit launch campaign",
-    preview: "Draft posts for r/SaaS and r/startups…",
+    id: "launch-campaign",
+    title: "Launch campaign",
+    preview: "Draft launch posts and refine the tone.",
+    messages: [
+      {
+        id: "reddit-a1",
+        role: "assistant",
+        content:
+          "I can help shape a launch campaign from one brief. Share the product, audience, and tone, then I will turn it into draft posts you can review.",
+      },
+      {
+        id: "reddit-u1",
+        role: "user",
+        content:
+          "We are launching a founder marketing workspace. Make the copy practical and not hype-heavy.",
+      },
+      {
+        id: "reddit-a2",
+        role: "assistant",
+        content:
+          "**Draft direction:** lead with the pain of managing scattered marketing tools, then show Unify as a single chat workspace for planning, drafting, and coordinating posts.\n\nI would keep the hook founder-first and end with a question that invites feedback.",
+      },
+    ],
   },
   {
-    id: "x-thread",
-    title: "X thread - product launch",
-    preview: "6-post thread for tomorrow 9am…",
+    id: "launch-thread",
+    title: "Launch thread outline",
+    preview: "Turn launch notes into a short thread.",
+    messages: [
+      {
+        id: "x-a1",
+        role: "assistant",
+        content:
+          "Let us turn the launch into a tight thread. I will keep each post short, concrete, and easy to edit before your team schedules it.",
+      },
+      {
+        id: "x-u1",
+        role: "user",
+        content:
+          "Create a 6-part outline around why founders need one place to plan marketing.",
+      },
+      {
+        id: "x-a2",
+        role: "assistant",
+        content:
+          "**Thread outline:**\n1. The problem: marketing work is split across too many tools.\n2. The cost: context gets lost between idea, draft, approval, and post.\n3. The shift: chat becomes the planning surface.\n4. The workflow: brief, draft, review, schedule.\n5. The team angle: co-founders stay aligned.\n6. The close: invite founders to test the preview.",
+      },
+    ],
   },
   {
     id: "engage-replies",
     title: "Engagement replies",
-    preview: "Reply to 12 mentions from last week…",
+    preview: "Prepare thoughtful replies from context.",
+    messages: [
+      {
+        id: "engage-a1",
+        role: "assistant",
+        content:
+          "Paste a mention, comment, or objection here. I will draft a reply that sounds helpful, specific, and human.",
+      },
+      {
+        id: "engage-u1",
+        role: "user",
+        content:
+          "Someone asked how this is different from a scheduling tool.",
+      },
+      {
+        id: "engage-a2",
+        role: "assistant",
+        content:
+          "**Reply draft:** Scheduling tools help you publish after the work is done. Unify starts earlier: it helps plan the campaign, draft the content, coordinate the team, and then hand things off for scheduling.",
+      },
+    ],
   },
 ];
 
@@ -196,19 +256,19 @@ export const chatSeedMessages: ChatMessage[] = [
     id: "m1",
     role: "assistant",
     content:
-      "Hi - I'm your Unify marketing agent. I can draft Reddit posts, X threads, schedule across your connected accounts, and coordinate with your team's profiles. What would you like to work on?",
+      "Hi - I'm your Unify marketing agent. I can help shape campaign briefs, launch posts, reply drafts, and team-ready content. What would you like to work on?",
   },
 ];
 
 export const chatSuggestedPrompts = [
-  "Draft a Reddit post for our launch",
-  "Plan a 6-post X thread for tomorrow",
-  "Which subreddits fit our ICP?",
-  "Schedule posts for me + my co-founder",
+  "Draft a launch announcement",
+  "Plan a 6-part founder story",
+  "Turn product notes into campaign copy",
+  "Write replies to common objections",
 ];
 
 export const chatMockReply =
-  "Here's a draft tailored for your connected accounts:\n\n**Reddit (u/founder_alex)** - r/SaaS\n> We built Unify so founders can run marketing agents across Reddit & X without juggling five tools. Happy to share what we learned shipping v0.\n\n**X (@buildinpublic)** - Thread hook\n> Most founders don't need more dashboards - they need one agent workspace that actually posts.\n\nWant me to schedule these, or adjust tone for a more technical audience?";
+  "Here is a clean draft path:\n\n**Campaign angle** - Position Unify as a focused chat workspace for founder marketing, not another dashboard.\n\n**Next step** - I can turn this into a launch post, a short thread outline, or a reply set for your team to review.";
 
 export const agentRuns = [
   {
